@@ -523,17 +523,20 @@ async function loadAdmin(){
     let auHtml='';
     if(trList.length){
       const arr=await Promise.all(trList.map(async t=>{
-        const {data:sd}=await sb.storage.from('audios').createSignedUrl(t.audio_url,3600);
-        return `<div style="margin-top:6px"><small style="color:var(--gold)">${t.numero_piste}. ${esc(t.titre_piste)}</small>${sd?`<audio controls src="${esc(sd.signedUrl)}"></audio>`:''}</div>`;
+        const {data:sd}=await sb.storage.from('audios').createSignedUrl(t.audio_url,3600,{download:true});
+        return `<div style="margin-top:6px"><small style="color:var(--gold)">${t.numero_piste}. ${esc(t.titre_piste)}</small>${sd?`<audio controls src="${esc(sd.signedUrl)}"></audio> <a class="slink" style="display:inline-block;margin-top:4px" href="${esc(sd.signedUrl)}" download>⬇ Télécharger piste ${t.numero_piste}</a>`:''}</div>`;
       }));
       auHtml=arr.join('');
     }else if(s.audio_url){
-      const {data:sd}=await sb.storage.from('audios').createSignedUrl(s.audio_url,3600);
-      if(sd)auHtml=`<audio controls src="${esc(sd.signedUrl)}"></audio>`;
+      const {data:sd}=await sb.storage.from('audios').createSignedUrl(s.audio_url,3600,{download:true});
+      if(sd)auHtml=`<audio controls src="${esc(sd.signedUrl)}"></audio> <a class="slink" style="display:inline-block;margin-top:6px" href="${esc(sd.signedUrl)}" download>⬇ Télécharger Audio</a>`;
     }
+    const covUrl=s.pochette_url?sb.storage.from('pochettes').getPublicUrl(s.pochette_url,{download:true}).data.publicUrl:'';
     return `<div class="card" id="adm-card-${s.id}">
       <div style="display:flex;justify-content:space-between;align-items:center"><strong>${esc(s.titre)}</strong>${badge(s.statut)}</div>
-      <p style="margin:4px 0">${esc(map[s.user_id]?.nom_artiste||'Artiste')} • ${esc(s.type_sortie)} • Auteur: ${esc(s.auteur||'-')} • Comp: ${esc(s.compositeur||'-')}</p>
+      <p style="margin:4px 0">${esc(map[s.user_id]?.nom_artiste||'Artiste')} • ${esc(s.type_sortie)} • Genre: ${esc(s.genre||'-')} • Langue: ${esc(s.langue||'-')}</p>
+      <p style="margin:2px 0;font-size:12px">Auteur: ${esc(s.auteur||'-')} • Comp: ${esc(s.compositeur||'-')} • Prod: ${esc(s.producteur||'-')} • Date: ${esc(s.date_sortie_souhaitee||'-')}</p>
+      ${covUrl?`<a class="slink" style="display:inline-block;margin-top:6px" href="${esc(covUrl)}" download>⬇ Télécharger Pochette</a>`:''}
       ${auHtml}
       <div class="row2" style="margin-top:10px">
         <div class="field" style="margin:0"><label>UPC</label><input id="adm-upc-${s.id}" value="${esc(s.code_upc||'')}" placeholder="Code UPC"></div>
@@ -591,8 +594,7 @@ function admEmailArtist(id,email,titre){
   if(yt)lines.push('- YouTube Music : '+yt);
   lines.push('','L’équipe KatipromoZ');
   const sub=encodeURIComponent('KatipromoZ — Liens de ta sortie : '+titre);
-  const body=encodeURIComponent(lines.join('
-'));
+  const body=encodeURIComponent(lines.join('\n'));
   window.open('mailto:'+encodeURIComponent(email)+'?subject='+sub+'&body='+body,'_blank');
 }
 async function admSetRel(id,st){await sb.from('Sorties').update({statut:st,motif_refus:null}).eq('id',id);loadAdmin()}
